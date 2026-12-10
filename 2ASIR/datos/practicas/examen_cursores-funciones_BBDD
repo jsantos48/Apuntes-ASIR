@@ -1,0 +1,59 @@
+-- 1. Ejercicio 1: Funcion almacenada
+
+DROP FUNCTION IF EXISTS fn_contar_fallos_usuario;
+
+DELIMITER //
+
+CREATE FUNCTION fn_contar_fallos_usuario(p_usuario_id INT)
+RETURNS INT
+READS SQL DATA
+BEGIN
+	DECLARE v_fallos INT DEFAULT 0;
+    
+    SELECT COUNT(*) INTO v_fallos
+	FROM logs_conexiones
+    WHERE usuario_id = p_usuario_id
+		AND exito = 0;
+	
+    RETURN v_fallos;    
+END //
+
+DELIMITER ;
+
+-- Ejercicio 2: Procedimiento con Cursor
+
+DROP PROCEDURE IF EXISTS sp_desactivar_usuarios_sin_login;
+
+DELIMITER //
+
+CREATE PROCEDURE sp_desactivar_usuarios_sin_login()
+BEGIN
+	DECLARE v_id INT;
+    DECLARE v_login DATE;
+    DECLARE v_fin INT DEFAULT 0;
+    
+    DECLARE c_usuarios CURSOR FOR
+		SELECT id, ultimo_login 
+        FROM usuarios_app;
+        
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = 1;
+    
+    OPEN c_usuarios;
+    
+    bucle: LOOP
+		FETCH c_usuarios INTO v_id, v_login;
+        
+		IF v_fin = 1 THEN
+			LEAVE bucle;
+		END IF;
+        
+        IF ultimo_login IS NULL THEN
+			UPDATE usuarios_app SET estado = 'INACTIVO';
+		END IF;
+	END LOOP bucle;
+    
+    CLOSE c_usuarios;
+    
+END //
+
+DELIMITER ;
